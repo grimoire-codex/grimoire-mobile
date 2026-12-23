@@ -49,3 +49,11 @@ app.*.map.json
 
 # Gradle writes reports here when building from the android/ folder.
 /android/build/
+
+# Local paths for working on the shared package (see the .example).
+pubspec_overrides.yaml
+
+# Signing.
+*.jks
+*.keystore
+/android/key.properties

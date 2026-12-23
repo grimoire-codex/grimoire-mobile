@@ -1,0 +1,89 @@
+# Builds the signed APK for a version tag and publishes it as a pre-release.
+# See docs/releasing.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.47.8
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the tag and the signing key
+        env:
+          TAG: ${{ github.ref_name }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag $TAG is not a version like v0.2.0"
+            exit 1
+          fi
+          # Signed with any other key, it could never be updated.
+          if [ -z "$KEYSTORE" ]; then
+            echo "::error::No ANDROID_KEYSTORE secret: see docs/releasing.md"
+            exit 1
+          fi
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test
+      - name: Build
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          trap 'rm -f android/key.properties "$RUNNER_TEMP/release.jks"' EXIT
+          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$PASSWORD"
+            echo "keyAlias=grimoire"
+            echo "keyPassword=$PASSWORD"
+          } > android/key.properties
+          # Every phone runs one of these two; the build number must only go up.
+          flutter build apk --release --target-platform android-arm,android-arm64 \
+            --build-name "$VERSION" --build-number "$GITHUB_RUN_NUMBER" \
+            --dart-define "GRIMOIRE_VERSION=$VERSION"
+          mkdir dist
+          mv build/app/outputs/flutter-apk/app-release.apk "dist/Grimoire-$VERSION-android.apk"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android
+          path: dist/*.apk
+          if-no-files-found: error
+
+  publish:
+    needs: android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd dist
+          sha256sum -- * > SHA256SUMS.txt
+          gh release create "$TAG" ./* --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "Grimoire Mobile $TAG (alpha)" --generate-notes \
+            --notes "**Early alpha.** See [how to install](https://github.com/$GITHUB_REPOSITORY#install)."

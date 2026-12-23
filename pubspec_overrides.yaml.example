@@ -1,0 +1,8 @@
+# Builds against the grimoire-desktop checkout beside this one, so a change to
+# a shared screen shows up here at once. Copy to pubspec_overrides.yaml (which
+# git ignores) and run `flutter pub get`.
+dependency_overrides:
+  grimoire_app:
+    path: ../desktop-app/packages/grimoire_app
+  grimoire_client:
+    path: ../desktop-app/packages/grimoire_client

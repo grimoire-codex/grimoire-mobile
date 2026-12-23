@@ -1,53 +1,56 @@
 # Grimoire Mobile
 
-A phone-first iOS and Android app for a self-hosted [Grimoire](https://github.com/hunter-read/grimoire)
-server. Browse your TTRPG library, read books, search inside them, and download PDFs to read
-with no connection.
+> [!WARNING]
+> **Early alpha.** Grimoire Mobile is in early development. Expect bugs, missing features and changes
+> between versions that may mean signing in or setting it up again. Keep your
+> server's backups turned on.
+> Please report what breaks in this repository's Issues.
 
-There is no hosted service: the app always connects to a Grimoire you run yourself.
+A phone-first Android and iOS app for a self-hosted [Grimoire](https://github.com/hunter-read/grimoire)
+server: your TTRPG library, campaigns and characters, at the table or on the train.
+
+There is no hosted service: the app always connects to a Grimoire you run yourself, or one
+someone has given you a sign-in for.
+
+## Install
+
+**Android**
+
+1. On your phone, download `Grimoire-<version>-android.apk` from the
+   [Releases](https://github.com/grimoire-codex/grimoire-mobile/releases) page.
+2. Open it. Android asks whether your browser may install apps: choose **Settings**, turn on
+   **Allow from this source**, and go back.
+3. Choose **Install**. If Play Protect says it doesn't know the app, choose **More details**,
+   then **Install anyway**.
+
+To update, install the newer version over the old one. Your sign-ins and downloads stay. To
+check a download, compare it with `SHA256SUMS.txt` on the same page.
+
+**iPhone and iPad**
+
+Apple only allows apps from its App Store and TestFlight, and Grimoire isn't on either yet. With a Mac
+and Xcode you can [build it](#development) onto your own device.
 
 ## What it does
 
-- **Sign in to your own server** with a username and password, an API key, or single sign-on
-  (OIDC) through your phone's browser, the way the Audiobookshelf app does.
-- **Browse** game systems, categories and books, with covers, a Continue reading shelf and
-  Recently added.
-- **Read** with pinch and double-tap zoom, tap or swipe to turn pages, a page scrubber, the
-  table of contents and your Grimoire bookmarks.
-- **Search** titles, metadata and the full text of indexed books, then jump straight to the page.
-- **Read offline.** Download a PDF and the phone renders its pages itself.
+Everything [Grimoire for desktop](https://github.com/grimoire-codex/grimoire-desktop) does
+with a server, laid out for a phone:
 
-## How pages are rendered
+- **Read** your books with a swipe or a tap, pinch to zoom, and jump by page, contents or
+  bookmark. **Search** the text of every page.
+- **Keep things offline.** Books, maps, tokens and audio you choose stay on the phone, and
+  open from there by themselves when the server can't be reached.
+- **Play.** Character sheets with live formulas and pickers, campaigns with their notes,
+  maps, schedule and handouts, and a music player and soundboard.
+- **Run the server.** Metadata, tags, duplicates, people, backups, add-ons and the rest of
+  Settings, for those allowed to.
+- **Several servers**, each with its own sign-in, switched from the More tab.
 
-While the server is reachable, Grimoire renders each page (`/api/books/:id/page/:n`) at
-the phone screen's width, exactly as it does for the web reader, and the app keeps those
-renders on disk.
+Folders of PDFs without a server are for the desktop app only. The map editor and the token
+creator are on the web only for now.
 
-A downloaded PDF is the fallback. When the server can't be reached, the reader opens the
-downloaded copy with PDFium (via [`pdfrx`](https://pub.dev/packages/pdfrx)) and renders it
-on the phone, mirroring what the server does to stay fast:
-
-| Server (PyMuPDF) | Phone (PDFium) |
-|---|---|
-| Renders at the requested `width`, not full size | Renders at the screen's pixel width, rounded up to a 200 px step |
-| Content-addressed page cache | Flutter image cache keyed by file, page and width |
-| A page that is already rendering is awaited, not re-rendered | Same: requests for the same page share one render |
-| The web reader preloads nearby pages | Preloads the next two pages and the previous one at low priority |
-| Tiles for sharp zoom | Re-renders at the zoomed width once you pinch past 1.25x |
-
-If the connection drops mid-book, the reader switches to the downloaded copy on the same
-page. **Settings → Render downloads on this device** makes the phone render downloaded books
-even while online.
-
-## Server requirements
-
-Everything except OIDC sign-in works with an unmodified Grimoire server.
-
-OIDC from the app needs a Grimoire version with mobile sign-in (`/api/auth/openid/mobile-token`
-and `oidc_mobile_enabled` in `/api/auth/config`). On an older server the app hides the SSO
-button and suggests an API key instead. See Grimoire's `docs/oidc.md` → *Mobile app sign-in*.
-Your identity provider needs no extra redirect URI: it still returns to Grimoire's own callback,
-and Grimoire then hands off to `grimoire://oauth`.
+Sign in with a password, an API key or a guest invite code. A server that offers only single
+sign-on needs an API key.
 
 ## Development
 
@@ -55,14 +58,19 @@ Requires Flutter 3.47+ (Dart 3.13).
 
 ```bash
 flutter pub get
-flutter run                 # on a connected device or simulator
-flutter analyze             # lint (CI enforces this)
-flutter test                # unit and widget tests (CI enforces this)
-flutter build apk --debug   # Android
-flutter build ios --simulator   # iOS (needs Xcode and CocoaPods)
+flutter run                     # on a connected device or simulator
+flutter analyze                 # lint (CI enforces this)
+flutter test                    # CI enforces this
+flutter build apk --release     # Android
+flutter build ios               # iOS (needs Xcode and a signing team)
 ```
 
-See [`docs/architecture.md`](docs/architecture.md) for how the app is put together and
+The screens live in the [grimoire-desktop](https://github.com/grimoire-codex/grimoire-desktop)
+repository, in `packages/grimoire_app`. To change one, check that repository out beside this
+one as `desktop-app` and copy `pubspec_overrides.yaml.example` to `pubspec_overrides.yaml`.
+
+See [`docs/architecture.md`](docs/architecture.md) for how the app is put together,
+[`docs/releasing.md`](docs/releasing.md) for how a release is made, and
 [`docs/roadmap.md`](docs/roadmap.md) for what is planned next.
 
 ## License
