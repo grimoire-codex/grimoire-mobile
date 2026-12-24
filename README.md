@@ -55,7 +55,7 @@ address you open it at in a browser; until then, a server with nothing else need
 
 ## Development
 
-Requires Flutter 3.47+ (Dart 3.13).
+Requires Flutter 3.50+ (Dart 3.14).
 
 ```bash
 flutter pub get
