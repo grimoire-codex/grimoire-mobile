@@ -35,7 +35,7 @@ dependencies:
   flutter_file_dialog: ^3.3.8
   open_filex: ^5.0.0
   # Single sign-on, in the system's own sign-in window.
-  flutter_web_auth_2: ^5.1.0
+  flutter_web_auth_2: ^6.1.0
   image_picker: ^1.2.4
   flutter_timezone: ^5.1.1
 
