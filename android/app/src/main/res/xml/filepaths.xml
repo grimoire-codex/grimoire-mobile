@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Takes the place of open_filex's own list: other apps are only ever lent
+     the files in this folder (passingFile in grimoire_app). -->
+<paths>
+    <cache-path name="opened" path="grimoire-open/"/>
+</paths>

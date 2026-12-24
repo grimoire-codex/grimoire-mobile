@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:grimoire_app/app/app_host.dart';
+import 'package:grimoire_app/connect/single_sign_on.dart';
 import 'package:grimoire_app/widgets/open_file.dart';
 import 'package:grimoire_app/widgets/pick_image.dart';
 import 'package:grimoire_app/widgets/save_file.dart';
@@ -11,7 +13,6 @@ import 'package:grimoire_client/grimoire_client.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 /// Given by the release build (`--dart-define`).
 const _version = String.fromEnvironment('GRIMOIRE_VERSION', defaultValue: 'dev');
@@ -30,7 +31,21 @@ final phoneFiles = [
   saveStreamProvider.overrideWithValue(saveStreamOnPhone),
   openFileProvider.overrideWithValue(openFileOnPhone),
   imagePickerProvider.overrideWithValue(pickPhoto),
+  signInBrowserProvider.overrideWithValue(signInOnPhone),
 ];
+
+/// Signs in through the system's sign-in window, which closes itself when the
+/// server sends it to `grimoire://oauth`. Null when it is closed first.
+Future<Uri?> signInOnPhone(SingleSignOn signIn) async {
+  final page = signIn.page(Uri.parse('grimoire://oauth'));
+  final answer = FlutterWebAuth2.authenticate(url: '$page', callbackUrlScheme: 'grimoire')
+      .then<Uri?>(Uri.parse)
+      .onError<PlatformException>((e, _) {
+        if (e.code == 'CANCELED') return null;
+        throw const GrimoireException("Couldn't open the browser to sign in.");
+      });
+  return Future.any([answer, signIn.cancelled.then((_) => null)]);
+}
 
 /// The phone's IANA time zone, or null when it won't say.
 Future<String?> phoneTimeZone() async {
@@ -41,20 +56,11 @@ Future<String?> phoneTimeZone() async {
   }
 }
 
-/// A folder of its own for each file on its way elsewhere, so it can keep its
-/// name. The system clears it with the app's other temporary files.
-Future<File> _passing(String name) async {
-  final base = await getTemporaryDirectory();
-  final parent = await Directory(p.join(base.path, 'grimoire-files')).create(recursive: true);
-  final dir = await parent.createTemp();
-  return File(p.join(dir.path, safeFileName(name)));
-}
-
 Future<void> _forget(File file) async {
   try {
     await file.parent.delete(recursive: true);
   } on FileSystemException {
-    // Left to the system.
+    // Goes with the rest when the app next starts.
   }
 }
 
@@ -64,7 +70,7 @@ Future<String?> _saveCopy(File file) => FlutterFileDialog.saveFile(
 );
 
 Future<String?> saveBytesOnPhone(String suggestedName, Uint8List bytes) async {
-  final file = await _passing(suggestedName);
+  final file = await passingFile(suggestedName, saving: true);
   try {
     await file.writeAsBytes(bytes);
     return await _saveCopy(file);
@@ -79,7 +85,7 @@ Future<String?> saveStreamOnPhone(
   String suggestedName,
   Future<StreamedDownload> Function() open,
 ) async {
-  final file = await _passing(suggestedName);
+  final file = await passingFile(suggestedName, saving: true);
   try {
     final download = await open();
     await writeStream(file, download.bytes);
@@ -92,7 +98,7 @@ Future<String?> saveStreamOnPhone(
 /// Opens a file in the app the person has for it. False when none does.
 Future<bool> openFileOnPhone(String name, Uint8List bytes) async {
   if (!canOpenFile(name)) return false;
-  final file = await _passing(name);
+  final file = await passingFile(name);
   await file.writeAsBytes(bytes); // Kept: the other app reads it from here.
   return (await OpenFilex.open(file.path)).type == ResultType.done;
 }

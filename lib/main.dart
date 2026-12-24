@@ -5,6 +5,7 @@ import 'package:grimoire_app/app/app_host.dart';
 import 'package:grimoire_app/campaigns/time_zone.dart';
 import 'package:grimoire_app/sources/source_store.dart';
 import 'package:grimoire_app/sources/sources_controller.dart';
+import 'package:grimoire_app/widgets/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'earlier_version.dart';
@@ -18,6 +19,9 @@ Future<void> main() async {
   final appData = await getApplicationSupportDirectory();
   final store = DeviceSourceStore();
   await bringOver(store: store, appDataDir: appData.path);
+  await clearLeftovers(appDataDir: appData.path, cacheDir: (await getTemporaryDirectory()).path);
+  await store.forgetStrays().catchError((_) {}); // Tried again at the next start.
+  await forgetPassingFiles(saves: true);
   final zone = await phoneTimeZone();
   runApp(
     ProviderScope(

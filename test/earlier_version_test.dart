@@ -28,7 +28,7 @@ class _Store implements SourceStore {
   }
 
   @override
-  Future<void> saveCredentials(String id, Credentials c) async => credentials[id] = c;
+  Future<void> saveCredentials(Source s) async => credentials[s.id] = s.credentials;
 
   @override
   Future<void> deleteCredentials(String id) async => credentials.remove(id);
@@ -168,6 +168,34 @@ void main() {
     await list.writeAsString('{"books": "none"}');
     await bringOver(store: store, appDataDir: data.path);
     expect(list.existsSync(), isTrue);
+  });
+
+  test('a sign-in that makes no sense is not kept', () async {
+    FlutterSecureStorage.setMockInitialValues({'grimoire.session': 'not json'});
+    await bringOver(store: store, appDataDir: data.path);
+    expect(await secure.read(key: 'grimoire.session'), isNull);
+    expect(store.sources, isEmpty);
+
+    signedIn({'base_url': 'https://home.example', 'access_token': 7});
+    await bringOver(store: store, appDataDir: data.path);
+    expect(await secure.read(key: 'grimoire.session'), isNull);
+    expect(store.credentials.values.single, Credentials.none);
+  });
+
+  test('the old pages and browser go, and nothing else', () async {
+    final support = Directory(p.join(data.path, 'files'))..createSync();
+    final cache = Directory(p.join(data.path, 'cache'))..createSync();
+    for (final path in ['cache/pages/a', 'cache/images/b', 'app_webview/Cookies', 'cache/c']) {
+      File(p.join(data.path, path))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('x');
+    }
+    await clearLeftovers(appDataDir: support.path, cacheDir: cache.path);
+    expect(
+      [for (final f in data.listSync(recursive: true).whereType<File>()) p.basename(f.path)],
+      ['c'],
+    );
+    expect(support.existsSync(), isTrue);
   });
 
   test('storage that cannot be read is no reason not to start', () async {

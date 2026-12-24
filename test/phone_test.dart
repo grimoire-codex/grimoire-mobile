@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grimoire_app/connect/single_sign_on.dart';
+import 'package:grimoire_app/widgets/open_file.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 import 'package:grimoire_mobile/phone.dart';
 
@@ -66,6 +68,36 @@ void main() {
   test('never opens a file that could run', () async {
     expect(await openFileOnPhone('install.apk', Uint8List(0)), isFalse);
     expect(left(), isEmpty);
+  });
+
+  test('what was opened elsewhere is forgotten at the next start', () async {
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('open_file'),
+      (_) async => '{"type":0,"message":"done"}',
+    );
+    expect(await openFileOnPhone('map.pdf', Uint8List.fromList([1])), isTrue);
+    expect(left(), hasLength(1));
+    await forgetPassingFiles();
+    expect(left(), isEmpty);
+  });
+
+  test('signs in through the system, and closing its window gives up', () async {
+    final client = GrimoireClient(baseUrl: Uri.parse('https://home.example'));
+    Object answer = 'grimoire://oauth?code=c&state=s';
+    late Uri page;
+    messenger.setMockMethodCallHandler(const MethodChannel('flutter_web_auth_2'), (call) async {
+      if (call.method != 'authenticate') return null;
+      page = Uri.parse((call.arguments as Map)['url'] as String);
+      expect((call.arguments as Map)['callbackUrlScheme'], 'grimoire');
+      return answer is Exception ? throw answer : answer;
+    });
+    expect(await signInOnPhone(SingleSignOn(client)), Uri.parse('grimoire://oauth?code=c&state=s'));
+    expect(page.path, '/api/auth/openid/login');
+    expect(page.queryParameters['redirect_uri'], 'grimoire://oauth');
+    answer = PlatformException(code: 'CANCELED');
+    expect(await signInOnPhone(SingleSignOn(client)), isNull);
+    answer = PlatformException(code: 'EUNKNOWN');
+    await expectLater(signInOnPhone(SingleSignOn(client)), throwsA(isA<GrimoireException>()));
   });
 
   test('a photo is named for what it is', () {

@@ -18,12 +18,12 @@ dependencies:
   grimoire_app:
     git:
       url: https://github.com/grimoire-codex/grimoire-desktop.git
-      ref: 4ea8d002c772c90d3f0059396f0269d00938b3a2
+      ref: 78d05ef19524badb27cee4e529ff09c9f470863c
       path: packages/grimoire_app
   grimoire_client:
     git:
       url: https://github.com/grimoire-codex/grimoire-desktop.git
-      ref: 4ea8d002c772c90d3f0059396f0269d00938b3a2
+      ref: 78d05ef19524badb27cee4e529ff09c9f470863c
       path: packages/grimoire_client
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^3.5.0
@@ -34,6 +34,8 @@ dependencies:
   # What a phone does its own way: saving, opening and choosing files.
   flutter_file_dialog: ^3.3.8
   open_filex: ^5.0.0
+  # Single sign-on, in the system's own sign-in window.
+  flutter_web_auth_2: ^5.1.0
   image_picker: ^1.2.4
   flutter_timezone: ^5.1.1
 

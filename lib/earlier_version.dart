@@ -25,7 +25,8 @@ Future<void> bringOver({
   FlutterSecureStorage secure = const FlutterSecureStorage(),
 }) async {
   try {
-    final session = _map(_decode(await secure.read(key: _sessionKey)));
+    final record = await secure.read(key: _sessionKey);
+    final session = _map(_decode(record));
     final folder = Directory(p.join(appDataDir, 'downloads'));
     final manifest = File(p.join(folder.path, 'manifest.json'));
     final books = [
@@ -34,11 +35,11 @@ Future<void> bringOver({
             in (_map(_decode(await manifest.readAsString()))?['books'] as List?) ?? const [])
           if (_map(b) case final book? when book['status'] == 'done') book,
     ];
-    if (session == null && books.isEmpty) return;
+    if (record == null && books.isEmpty) return;
 
     final sources = await _servers(store, session, books);
     await _moveBooks(books, sources, folder, appDataDir);
-    if (session != null) await secure.delete(key: _sessionKey);
+    if (record != null) await secure.delete(key: _sessionKey);
     if (await folder.exists()) await folder.delete(recursive: true);
   } on PlatformException {
     // Secure storage that can't be read: signing in again makes a new record.
@@ -46,6 +47,37 @@ Future<void> bringOver({
     // Tried again at the next start.
   } on Object {
     // Records that make no sense are left as they are: the app must still open.
+  }
+}
+
+/// Deletes what version 0.1 left that this one has no use for: the pages it
+/// kept, and what its built-in browser remembered of the server.
+Future<void> clearLeftovers({required String appDataDir, required String cacheDir}) async {
+  final home = p.dirname(appDataDir);
+  for (final path in [
+    p.join(cacheDir, 'pages'),
+    p.join(cacheDir, 'images'),
+    p.join(cacheDir, 'WebView'), // Android
+    p.join(cacheDir, 'WebKit'), // iPhone and iPad
+    p.join(home, 'app_webview'), // Android
+    p.join(home, 'WebKit'), // iPhone and iPad
+    p.join(home, 'Cookies'),
+    p.join(home, 'HTTPStorages'),
+  ]) {
+    try {
+      await Directory(path).delete(recursive: true);
+    } on FileSystemException {
+      // Not there.
+    }
+  }
+}
+
+/// The sign-in in an old record, or none where it makes no sense.
+Credentials _credentials(_Json session) {
+  try {
+    return Credentials.fromJson(session);
+  } on TypeError {
+    return Credentials.none;
   }
 }
 
@@ -72,10 +104,10 @@ Future<Map<String, Source>> _servers(SourceStore store, _Json? session, List<_Js
       name: url.host,
       kind: SourceKind.remote,
       baseUrl: url,
-      credentials: mine ? Credentials.fromJson(session!) : Credentials.none,
+      credentials: mine ? _credentials(session!) : Credentials.none,
       username: mine && name is String ? name : null,
     );
-    if (mine) await store.saveCredentials(source.id, source.credentials);
+    if (mine) await store.saveCredentials(source);
     list.add(source);
     sources[address] = source;
   }

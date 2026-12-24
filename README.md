@@ -49,8 +49,9 @@ with a server, laid out for a phone:
 Folders of PDFs without a server are for the desktop app only. The map editor and the token
 creator are on the web only for now.
 
-Sign in with a password, an API key or a guest invite code. A server that offers only single
-sign-on needs an API key.
+Sign in with a password, the server's single sign-on (Authentik and the like), an API key or a
+guest invite code. Single sign-on needs a server newer than Grimoire 1.12.1, connected at the
+address you open it at in a browser; until then, a server with nothing else needs an API key.
 
 ## Development
 

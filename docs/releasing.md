@@ -31,6 +31,10 @@ Then add these repository secrets (Settings → Secrets and variables → Action
 | `ANDROID_KEYSTORE` | The file, as base64: `base64 -i grimoire-release.jks \| pbcopy` |
 | `ANDROID_KEYSTORE_PASSWORD` | The password you gave it |
 
+The key is only used by the job that signs, which runs none of the app's own code. Anyone who
+can push a `v*` tag can start a release, so limit who can with a tag ruleset (Settings → Rules
+→ Rulesets).
+
 Never commit the key. `*.jks` and `key.properties` are ignored by git.
 
 ## Building one by hand
