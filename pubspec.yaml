@@ -7,7 +7,7 @@ publish_to: 'none'
 version: 0.2.0+1
 
 environment:
-  sdk: ^3.13.7
+  sdk: ^3.14.0
 
 dependencies:
   flutter:
@@ -18,15 +18,16 @@ dependencies:
   grimoire_app:
     git:
       url: https://github.com/grimoire-codex/grimoire-desktop.git
-      ref: 78d05ef19524badb27cee4e529ff09c9f470863c
+      ref: 4ea04d3a0280ed7679c35beb06ea29ebd20eed98
       path: packages/grimoire_app
   grimoire_client:
     git:
       url: https://github.com/grimoire-codex/grimoire-desktop.git
-      ref: 78d05ef19524badb27cee4e529ff09c9f470863c
+      ref: 4ea04d3a0280ed7679c35beb06ea29ebd20eed98
       path: packages/grimoire_client
   cupertino_icons: ^2.0.0
   flutter_riverpod: ^3.5.0
+  material_ui: ^1.14.0
   path: ^1.9.1
   path_provider: ^2.1.7
   # Signing over what earlier versions of this app saved.

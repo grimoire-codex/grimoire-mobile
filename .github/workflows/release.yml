@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 env:
-  FLUTTER_VERSION: 3.47.8
+  FLUTTER_VERSION: 3.50.4
 
 jobs:
   # Other people's code runs here, so the signing key doesn't.
