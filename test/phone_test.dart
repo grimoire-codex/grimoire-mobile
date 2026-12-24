@@ -70,14 +70,12 @@ void main() {
     expect(left(), isEmpty);
   });
 
+  // Never through openFileOnPhone: away from a phone, its plugin opens the
+  // file on the computer running the tests.
   test('what was opened elsewhere is forgotten at the next start', () async {
-    messenger.setMockMethodCallHandler(
-      const MethodChannel('open_file'),
-      (_) async => '{"type":0,"message":"done"}',
-    );
-    expect(await openFileOnPhone('map.pdf', Uint8List.fromList([1])), isTrue);
+    await (await passingFile('map.pdf')).writeAsBytes([1]);
     expect(left(), hasLength(1));
-    await forgetPassingFiles();
+    await forgetPassingFiles(saves: true);
     expect(left(), isEmpty);
   });
 
