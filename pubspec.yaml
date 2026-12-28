@@ -18,12 +18,12 @@ dependencies:
   grimoire_app:
     git:
       url: https://github.com/grimoire-codex/grimoire-desktop.git
-      ref: 4ea04d3a0280ed7679c35beb06ea29ebd20eed98
+      ref: aad4c5aa8c1580064683d2ff184aeba7aed9f4cf
       path: packages/grimoire_app
   grimoire_client:
     git:
       url: https://github.com/grimoire-codex/grimoire-desktop.git
-      ref: 4ea04d3a0280ed7679c35beb06ea29ebd20eed98
+      ref: aad4c5aa8c1580064683d2ff184aeba7aed9f4cf
       path: packages/grimoire_client
   cupertino_icons: ^2.0.0
   flutter_riverpod: ^3.5.0

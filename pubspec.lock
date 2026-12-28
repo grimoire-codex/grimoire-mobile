@@ -377,8 +377,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/grimoire_app"
-      ref: "4ea04d3a0280ed7679c35beb06ea29ebd20eed98"
-      resolved-ref: "4ea04d3a0280ed7679c35beb06ea29ebd20eed98"
+      ref: aad4c5aa8c1580064683d2ff184aeba7aed9f4cf
+      resolved-ref: aad4c5aa8c1580064683d2ff184aeba7aed9f4cf
       url: "https://github.com/grimoire-codex/grimoire-desktop.git"
     source: git
     version: "0.1.0"
@@ -386,8 +386,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/grimoire_client"
-      ref: "4ea04d3a0280ed7679c35beb06ea29ebd20eed98"
-      resolved-ref: "4ea04d3a0280ed7679c35beb06ea29ebd20eed98"
+      ref: aad4c5aa8c1580064683d2ff184aeba7aed9f4cf
+      resolved-ref: aad4c5aa8c1580064683d2ff184aeba7aed9f4cf
       url: "https://github.com/grimoire-codex/grimoire-desktop.git"
     source: git
     version: "0.1.0"
